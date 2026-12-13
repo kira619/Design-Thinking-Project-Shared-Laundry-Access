@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Heads-up Laundry Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday product: a shipped student app, calm and clear
+   IDEA the dorm laundry room as a live status board in your pocket
+   PICTURE the phone itself, running the real flow S1–S5, beside the API log that powers it
+   COLOUR slate-blue header gradient, green free, orange finished-not-emptied, blue running, grey unregistered
+   TYPE Manrope for everything, four sizes
+   LAYOUT laptop: phone left, controls and API log right; phone: app full width, controls and log below */
+:root{color-scheme:light dark;--bg:light-dark(#eef2f6,#0f1720);--ink:light-dark(#1f2933,#e6edf3);--mut:light-dark(#5b6b78,#9fb0bf);--panel:light-dark(#ffffff,#16212c);--line:light-dark(#d5dde5,#2a3a48);--acc:#e8590c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1180px;margin:0 auto;padding:20px max(16px,4vw) 40px}
+h1{font-size:clamp(26px,3.4vw,38px);line-height:1.08;letter-spacing:-.02em;margin:0 0 4px}
+.sub{color:var(--mut);margin:0 0 18px;max-width:70ch}
+.grid{display:grid;grid-template-columns:400px minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.phone{width:390px;max-width:100%;margin:0 auto;background:#1f2933;border-radius:44px;padding:10px;box-shadow:0 18px 40px rgba(15,23,32,.28)}
+.screen{position:relative;height:760px;border-radius:36px;overflow:hidden;background:#f4f6fa;color:#1f2933;display:flex;flex-direction:column}
+@media(max-width:480px){.phone{border-radius:0;padding:0;background:none;box-shadow:none;width:100%}.screen{border-radius:18px;height:720px}}
+.status{display:flex;justify-content:space-between;font-size:13px;font-weight:700;padding:12px 24px 2px;color:#fff;background:#2d4858}
+.top{background:linear-gradient(135deg,#2d4858 0%,#3b7ea1 60%,#4dabf7 100%);color:#fff;padding:10px 20px 16px}
+.top h2{margin:0;font-size:22px;letter-spacing:-.01em}
+.top p{margin:2px 0 0;font-size:13px;opacity:.9}
+.body{flex:1;overflow-y:auto;padding:14px 14px 8px}
+.card{background:#fff;border-radius:16px;padding:12px 14px;margin-bottom:10px;box-shadow:0 1px 4px rgba(31,41,51,.12)}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+.name{font-weight:800;font-size:16px}
+.tag{font-size:12px;color:#5b6b78}
+.pill{display:inline-block;font-size:12.5px;font-weight:700;padding:3px 10px;border-radius:999px;margin-top:6px;white-space:nowrap}
+.p-free{background:#d3f9d8;color:#2b8a3e}.p-run{background:#d0ebff;color:#1864ab}.p-blk{background:#ffe8cc;color:#c2410c}.p-rep{background:#e9ecef;color:#495057;white-space:normal}
+.bar{height:6px;border-radius:3px;background:#e9ecef;margin-top:8px;overflow:hidden}.bar i{display:block;height:100%;background:#339af0}
+.btn{display:block;width:100%;border:0;border-radius:12px;padding:12px;font:700 15px Manrope,sans-serif;color:#fff;cursor:pointer;margin-top:10px;min-height:44px}
+.btn:focus-visible,.chip:focus-visible,.tab:focus-visible,.link:focus-visible{outline:3px solid #fab005;outline-offset:2px}
+.b-or{background:linear-gradient(135deg,#e8590c,#f59f00)}.b-bl{background:linear-gradient(135deg,#1971c2,#4dabf7)}.b-gr{background:linear-gradient(135deg,#2b8a3e,#51cf66)}.b-gy{background:linear-gradient(135deg,#495057,#868e96)}
+.b-ol{background:#fff;color:#2d4858;border:1.5px solid #2d4858}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.small{font-size:12.5px;color:#5b6b78;margin-top:5px}
+.link{background:none;border:0;padding:6px 0;font:600 13px Manrope,sans-serif;color:#1864ab;text-decoration:underline;cursor:pointer;min-height:32px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 10px}
+.chip{border:1.5px solid #ced4da;background:#fff;border-radius:999px;padding:8px 12px;font:600 13.5px Manrope,sans-serif;cursor:pointer;color:#1f2933;min-height:40px}
+.chip.on{border-color:#1971c2;background:#e7f5ff;color:#1864ab}
+.tg{display:flex;gap:10px;align-items:flex-start;padding:8px 0;cursor:pointer;font-size:14px}
+.tg input{width:20px;height:20px;accent-color:#2b8a3e;flex:none;margin-top:2px}
+.ring{width:170px;height:170px;border-radius:50%;margin:10px auto 6px;display:grid;place-items:center}
+.ring div{width:136px;height:136px;border-radius:50%;background:#f4f6fa;display:grid;place-items:center;text-align:center}
+.ring b{font-size:34px;color:#1864ab;font-variant-numeric:tabular-nums;line-height:1}
+.center{text-align:center}
+.tabs{display:flex;border-top:1px solid #dee2e6;background:#fff}
+.tab{flex:1;border:0;background:none;padding:10px 4px 14px;font:700 13px Manrope,sans-serif;color:#5b6b78;cursor:pointer;min-height:52px}
+.tab.on{color:#1864ab;box-shadow:inset 0 3px 0 #1971c2}
+.banner{background:#fff4e6;border:1.5px solid #f59f00;border-radius:14px;padding:10px 12px;font-size:14px;margin-bottom:10px}
+.ntf{position:absolute;inset:0;background:linear-gradient(160deg,rgba(54,79,199,.96),rgba(25,113,194,.96) 50%,rgba(21,170,191,.96));color:#fff;padding:60px 18px;display:none;flex-direction:column}
+.ntf.show{display:flex}
+.ntf .t{font-size:52px;font-weight:300;text-align:center;font-variant-numeric:tabular-nums}
+.ntf .box{background:#fff;color:#1f2933;border-radius:18px;padding:14px;margin-top:22px;box-shadow:0 6px 16px rgba(0,0,0,.25)}
+.ntf .h{font-size:12px;font-weight:800;color:#5b6b78;letter-spacing:.02em}
+.toast{position:absolute;left:14px;right:14px;bottom:70px;background:#1f2933;color:#fff;border-radius:12px;padding:10px 12px;font-size:13.5px;display:none}
+.toast.show{display:block}
+.ok{width:76px;height:76px;border-radius:50%;background:linear-gradient(135deg,#2b8a3e,#51cf66);color:#fff;font-size:40px;display:grid;place-items:center;margin:16px auto 8px}
+.side{display:grid;gap:16px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}
+.panel h3{margin:0 0 8px;font-size:17px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ctl button,.ctl select{font:600 14px Manrope,sans-serif;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:9px 12px;min-height:44px;cursor:pointer}
+.clock{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;margin-right:6px}
+.log{list-style:none;margin:0;padding:0;max-height:430px;overflow-y:auto;font-size:13px}
+.log li{display:grid;grid-template-columns:2.2em 4.6em minmax(0,1fr) auto;gap:6px;padding:7px 2px;border-bottom:1px solid var(--line);align-items:baseline}
+.log .n{color:var(--acc);font-weight:800}
+.log .m{font-weight:800}
+.log .p{overflow-wrap:anywhere}
+.log .s{font-weight:800;white-space:nowrap}
+.s2{color:#2b8a3e}.s4{color:#e03131}
+.log .d{grid-column:2/-1;color:var(--mut);font-size:12.5px;overflow-wrap:anywhere}
+.note{color:var(--mut);font-size:13px;margin:8px 0 0}
+table.api{width:100%;border-collapse:collapse;font-size:13px}
+table.api td{padding:5px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+table.api td:first-child{color:var(--acc);font-weight:800;width:1.8em}
+.scroll{overflow-x:auto}
+@media(prefers-reduced-motion:no-preference){.card{transition:background .3s}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Heads-up – laundry handover prototype</h1>
+  <p class="sub">Prototype v1 for Founder Circle 7 (Tamojit Sarkar). Tap through the app: start a load, get the reminders, empty it, nudge or report other washers. The API is a mock that runs inside this page, all data is invented, and the clock runs fast so a 60-minute cycle takes about a minute.</p>
+  <div class="grid">
+    <div class="phone"><div class="screen" id="scr">
+      <div class="status"><span id="sbTime">18:00</span><span>Laundry · v1</span></div>
+      <div class="top" id="top"></div>
+      <div class="body" id="body"></div>
+      <div class="tabs"><button class="tab on" id="tabRoom">Laundry room</button><button class="tab" id="tabMine">My load</button></div>
+      <div class="ntf" id="ntf"></div>
+      <div class="toast" id="toast" role="status"></div>
+    </div></div>
+    <div class="side">
+      <div class="panel">
+        <h3>Demo clock</h3>
+        <div class="ctl"><span class="clock" id="clk">18:00</span>
+          <select id="speed" aria-label="Clock speed"><option value="1">Real time</option><option value="30">30× faster</option><option value="60" selected>60× (1 min = 1 s)</option><option value="120">120×</option></select>
+          <button id="skip">+5 min</button><button id="pause">Pause</button><button id="reset">Reset demo</button></div>
+        <p class="note">The countdown and reminders use this clock. In the real product the end time is an estimate (start + programme time); there are no machine sensors.</p>
+      </div>
+      <div class="panel">
+        <h3>API log – every call the app makes</h3>
+        <ul class="log" id="log"></ul>
+        <p class="note">Numbers ①–⑧ match the API table in my Founder Circle 6 submission. Repeated polls of ④ are grouped.</p>
+      </div>
+      <details class="panel"><summary><b>API table and what is simulated</b></summary>
+        <div class="scroll"><table class="api"><tbody>
+          <tr><td>①</td><td>GET /machines</td><td>room status</td></tr>
+          <tr><td>②</td><td>GET /machines/{id}</td><td>washer + programmes</td></tr>
+          <tr><td>③</td><td>POST /loads</td><td>register my load · 409 if the washer already has one</td></tr>
+          <tr><td>④</td><td>GET /loads/{id}</td><td>countdown, nudgeCount · polled</td></tr>
+          <tr><td>⑤</td><td>PUT /loads/{id}</td><td>collected · 409 before the estimated end</td></tr>
+          <tr><td>⑥</td><td>DELETE /loads/{id}</td><td>cancel</td></tr>
+          <tr><td>⑦</td><td>POST /machines/{id}/reports</td><td>report an unregistered washer · no owner notified</td></tr>
+          <tr><td>⑧</td><td>POST /loads/{id}/nudges</td><td>someone is waiting · registered loads only · 429 within 10 min</td></tr>
+        </tbody></table></div>
+        <p class="note">Simulated: the QR scan (a button), the other residents (Washer 2's owner empties it 4 minutes after a nudge; a neighbour nudges you 3 minutes after your load ends), and the reminders (in-app alerts, no push server). Reloading the page resets everything.</p>
+      </details>
+    </div>
+  </div>
+</div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const PROGS=[{id:'cotton40',name:'Cotton 40°',min:60},{id:'synth',name:'Synthetics',min:45},{id:'quick30',name:'Quick 30°',min:30},{id:'delicate',name:'Delicates',min:40}];
+const NUM=['','①','②','③','④','⑤','⑥','⑦','⑧'];
+let deviceId='dev-'+Math.random().toString(36).slice(2,8);
+try{const d=localStorage.getItem('hu-device');if(d)deviceId=d;else localStorage.setItem('hu-device',deviceId)}catch(e){}
+
+/* ---------- mock server (runs in the page) ---------- */
+let S;
+function seed(){
+  S={now:18*60,speed:60,paused:false,seq:3,
+    machines:[{id:'w1',name:'Washer 1',loadId:null,report:null},{id:'w2',name:'Washer 2',loadId:'L1',report:null},{id:'w3',name:'Washer 3',loadId:null,report:{type:'finished_not_emptied',at:18*60-6}}],
+    loads:{L1:{id:'L1',machineId:'w2',programme:'Cotton 40°',start:18*60-72,end:18*60-12,remindBefore:5,remindAtEnd:true,device:'dev-other',status:'open',nudges:[]}}};
+}
+function mStatus(m){
+  const l=m.loadId&&S.loads[m.loadId];
+  if(l){return S.now<l.end?'running':'finished_not_emptied'}
+  return 'free';
+}
+function mView(m){
+  const l=m.loadId&&S.loads[m.loadId];
+  return {id:m.id,name:m.name,status:mStatus(m),registered:!!l,mine:!!l&&l.device===deviceId,loadId:l?l.id:null,
+    minutesLeft:l?Math.max(0,Math.ceil(l.end-S.now)):null,minutesSinceEnd:l&&S.now>=l.end?Math.floor(S.now-l.end):null,
+    progress:l?Math.min(1,(S.now-l.start)/(l.end-l.start)):0,
+    lastReport:m.report?{type:m.report.type,minutesAgo:Math.floor(S.now-m.report.at)}:null};
+}
+function server(method,path,body){
+  let r;
+  if(method==='GET'&&path==='/machines')return[200,S.machines.map(mView),1];
+  if((r=path.match(/^\/machines\/(\w+)$/))&&method==='GET'){const m=S.machines.find(x=>x.id===r[1]);return m?[200,{...mView(m),programmes:PROGS},2]:[404,{error:'unknown machine'},2]}
+  if(path==='/loads'&&method==='POST'){
+    const m=S.machines.find(x=>x.id===body.machineId);if(!m)return[404,{error:'unknown machine'},3];
+    const p=PROGS.find(x=>x.id===body.programme);if(!p)return[400,{error:'programme missing'},3];
+    if(m.loadId)return[409,{error:'washer already has a registered load'},3];
+    const id='L'+(++S.seq);const l={id,machineId:m.id,programme:p.name,start:S.now,end:S.now+p.min,remindBefore:body.remindBeforeMin,remindAtEnd:body.remindAtEnd,device:body.deviceId,status:'open',nudges:[]};
+    S.loads[id]=l;m.loadId=id;m.report=null;
+    return[201,{loadId:id,estimatedEnd:fmt(l.end),reminderTime:body.remindBeforeMin?fmt(l.end-body.remindBeforeMin):null},3];
+  }
+  if((r=path.match(/^\/loads\/(\w+)$/))){
+    const l=S.loads[r[1]];
+    if(method==='GET'){if(!l)return[404,{error:'unknown load'},4];return[200,{status:l.status==='open'?(S.now<l.end?'running':'finished_not_emptied'):l.status,minutesLeft:Math.max(0,Math.ceil(l.end-S.now)),estimatedEnd:fmt(l.end),nudgeCount:l.nudges.length},4]}
+    if(method==='PUT'){if(!l||l.status!=='open')return[404,{error:'unknown load'},5];if(S.now<l.end)return[409,{error:'cycle has not reached its estimated end'},5];
+      l.status='collected';const m=S.machines.find(x=>x.id===l.machineId);m.loadId=null;return[200,{status:'collected',machine:m.id,machineStatus:'free',nudgesClosed:l.nudges.length},5]}
+    if(method==='DELETE'){if(!l||l.status!=='open')return[404,{error:'unknown load'},6];l.status='cancelled';const m=S.machines.find(x=>x.id===l.machineId);m.loadId=null;return[204,null,6]}
+  }
+  if((r=path.match(/^\/machines\/(\w+)\/reports$/))&&method==='POST'){
+    const m=S.machines.find(x=>x.id===r[1]);if(!m)return[404,{error:'unknown machine'},7];
+    if(m.loadId)return[409,{error:'washer has a registered load – use a nudge'},7];
+    if(body.type==='free')m.report=null;else m.report={type:body.type,at:S.now};
+    return[201,{lastReport:body.type,loadCreated:false,ownerNotified:false},7];
+  }
+  if((r=path.match(/^\/loads\/(\w+)\/nudges$/))&&method==='POST'){
+    const l=S.loads[r[1]];if(!l||l.status!=='open')return[404,{error:'no registered load'},8];
+    const last=l.nudges[l.nudges.length-1];if(last!==undefined&&S.now-last<10)return[429,{error:'a nudge was sent less than 10 min ago'},8];
+    l.nudges.push(S.now);return[201,{nudgeCount:l.nudges.length},8];
+  }
+  return[404,{error:'not found'},0];
+}
+const logEl=$('log');let lastKey='',lastLi=null,rep=1;
+function api(method,path,body,note){
+  return new Promise(res=>setTimeout(()=>{
+    const [status,data,n]=server(method,path,body||{});
+    const key=method+path+status+(note||'');
+    if(method==='GET'&&(path.startsWith('/loads/')||path==='/machines')&&key===lastKey&&lastLi){rep++;lastLi.querySelector('.s').textContent=status+' ×'+rep}
+    else{
+      rep=1;const li=document.createElement('li');
+      li.innerHTML=`<span class="n">${NUM[n]||''}</span><span class="m">${esc(method)}</span><span class="p">${esc(path)}</span><span class="s ${status<300?'s2':'s4'}">${status}</span><span class="d">${esc(fmt(S.now))} · ${esc(note||'')}${data?' → '+esc(JSON.stringify(data).slice(0,150)):''}</span>`;
+      logEl.prepend(li);lastLi=li;
+      while(logEl.children.length>60)logEl.lastChild.remove();
+    }
+    lastKey=key;res({status,data});
+  },140+Math.random()*120));
+}
+
+/* ---------- app ---------- */
+const st={view:'room',machines:[],sel:null,prog:'cotton40',r1:true,r2:true,myLoad:null,fired:{},lastNudges:0,simNudged:{},ownerDue:null,collected:null};
+function fmt(min){const m=Math.floor(min+1e-6),h=Math.floor(m/60)%24,mm=m%60;return String(h).padStart(2,'0')+':'+String(mm).padStart(2,'0')}
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('show'),3200)}
+function setTop(h,p){$('top').innerHTML=`<h2>${esc(h)}</h2><p>${esc(p)}</p>`}
+function tabs(){ const r=st.view==='room'||st.view==='scan';$('tabRoom').classList.toggle('on',r);$('tabMine').classList.toggle('on',!r) }
+
+async function loadRoom(note){const r=await api('GET','/machines',null,note||'open the laundry room');st.machines=r.data;if(st.view==='room')renderRoom()}
+function renderRoom(){
+  st.view='room';tabs();setTop('Laundry room','Ground floor · 3 washers · '+fmt(S.now));
+  const html=st.machines.map(m=>{
+    let dot='#2b8a3e',pill='<span class="pill p-free">Free</span>',extra='',tag=m.registered?'registered load':'no registered load';
+    if(m.status==='running'){dot='#1971c2';pill=`<span class="pill p-run">Running · ${m.minutesLeft} min left</span><div class="bar"><i style="width:${Math.round(m.progress*100)}%"></i></div>`;if(m.mine){tag='your load';extra=`<button class="btn b-bl" data-act="mine">Open my load</button>`}}
+    else if(m.status==='finished_not_emptied'){dot='#e8590c';pill=`<span class="pill p-blk">Finished, not emptied · ${m.minutesSinceEnd} min</span>`;
+      extra=m.mine?`<button class="btn b-gr" data-act="mine">I’ve emptied it</button>`:`<button class="btn b-or" data-act="nudge" data-id="${esc(m.loadId)}">Let the owner know someone is waiting</button><div class="small">Anonymous · max. once per 10 min</div>`;if(m.mine)tag='your load'}
+    else if(m.lastReport&&m.lastReport.type==='finished_not_emptied'){dot='#868e96';pill=`<span class="pill p-rep">Reported: finished, not emptied · ${m.lastReport.minutesAgo} min ago</span>`;
+      extra=`<div class="small">Owner cannot be notified – this report is visible to everyone.</div><button class="btn b-gy" data-act="repfree" data-id="${esc(m.id)}">Report: now free</button><button class="link" data-act="scan" data-id="${esc(m.id)}">It’s empty – scan and start my load</button>`}
+    else{extra=`<button class="btn b-bl" data-act="scan" data-id="${esc(m.id)}">Scan QR · start my load here</button><button class="link" data-act="repfin" data-id="${esc(m.id)}">Report: finished, not emptied</button>`}
+    return `<div class="card"><div class="row"><span class="dot" style="background:${dot}"></span><span class="name">${esc(m.name)}</span><span class="tag">· ${tag}</span></div>${pill}${extra}</div>`}).join('');
+  $('body').innerHTML=html+`<p class="small center">Status without sensors: “free” means no registered load and no newer report.</p>`;
+}
+async function openWasher(id){
+  const r=await api('GET','/machines/'+id,null,'QR scanned (simulated)');if(r.status!==200)return toast(r.data.error);
+  st.sel=r.data;st.view='scan';tabs();renderScan();
+}
+function renderScan(){
+  const m=st.sel,p=PROGS.find(x=>x.id===st.prog);
+  setTop(m.name,'Scanned · choose your programme');
+  $('body').innerHTML=`<div class="chips">${PROGS.map(x=>`<button class="chip ${x.id===st.prog?'on':''}" data-act="prog" data-id="${x.id}">${esc(x.name)} · ${x.min} min</button>`).join('')}</div>
+  <div class="card"><label class="tg"><input type="checkbox" id="r1" ${st.r1?'checked':''}><span><b>Reminder 1</b> · 5 min before the estimated end (${fmt(S.now+p.min-5)})</span></label>
+  <label class="tg"><input type="checkbox" id="r2" ${st.r2?'checked':''}><span><b>Reminder 2</b> · at the estimated end (${fmt(S.now+p.min)})</span></label></div>
+  <p class="small">End = start + programme time, an estimate. No name, no payment details – only this phone (${esc(deviceId)}).</p>
+  <button class="btn b-gr" data-act="start">Start my load</button><button class="btn b-ol" data-act="room">Back</button>`;
+  $('r1').onchange=e=>{st.r1=e.target.checked;renderScan()};$('r2').onchange=e=>{st.r2=e.target.checked;renderScan()};
+}
+async function startLoad(){
+  if(st.myLoad)return toast('You already have a load running.');
+  const r=await api('POST','/loads',{machineId:st.sel.id,programme:st.prog,durationMin:PROGS.find(x=>x.id===st.prog).min,remindBeforeMin:st.r1?5:0,remindAtEnd:st.r2,deviceId},'Start my load');
+  if(r.status!==201){toast(r.data.error);return loadRoom()}
+  st.myLoad={id:r.data.loadId,machine:st.sel.name,prog:PROGS.find(x=>x.id===st.prog).name,end:S.loads[r.data.loadId].end,start:S.now,r1:st.r1,r2:st.r2};
+  st.fired={};st.lastNudges=0;st.collected=null;await pollMine();st.view='mine';renderMine();
+}
+let mineData=null;
+async function pollMine(){if(!st.myLoad)return;const r=await api('GET','/loads/'+st.myLoad.id,null,'poll (every 30 s in the product)');if(r.status===200){mineData=r.data;
+  if(r.data.nudgeCount>st.lastNudges){st.lastNudges=r.data.nudgeCount;toast('Someone is waiting for '+st.myLoad.machine+' – please empty it.')}}}
+function renderMine(){
+  st.view='mine';tabs();
+  if(st.collected){setTop(st.collected,'Emptied at '+fmt(S.now));
+    $('body').innerHTML=`<div class="ok">✓</div><p class="center">Thanks – ${esc(st.collected)} changed</p><p class="center"><span class="pill p-blk">Finished, not emptied</span> → <span class="pill p-free">Free</span></p><p class="small center">Open nudges are closed. The next resident sees the washer as free.</p><button class="btn b-bl" data-act="room">Back to the laundry room</button>`;return}
+  if(!st.myLoad){setTop('My load','Nothing running');$('body').innerHTML=`<div class="card">You have no registered load. Scan a free washer in the laundry room to start one.</div><button class="btn b-bl" data-act="room">Go to the laundry room</button>`;return}
+  const L=st.myLoad,left=Math.max(0,L.end-S.now),done=S.now>=L.end,pct=Math.min(100,(S.now-L.start)/(L.end-L.start)*100);
+  setTop('My load',L.machine+' · '+L.prog+' · started '+fmt(L.start));
+  const mm=Math.floor(left),ss=Math.floor((left-mm)*60);
+  $('body').innerHTML=`${mineData&&mineData.nudgeCount?`<div class="banner"><b>Someone is waiting</b> for ${esc(L.machine)} (${mineData.nudgeCount} nudge${mineData.nudgeCount>1?'s':''}).</div>`:''}
+  <div class="ring" style="background:conic-gradient(${done?'#e8590c':'#339af0'} 0 ${pct}%,#e9ecef ${pct}% 100%)"><div><span><b>${done?'Done':String(mm).padStart(2,'0')+':'+String(ss).padStart(2,'0')}</b><br><span class="small">${done?'finished, not emptied':'left'}</span></span></div></div>
+  <p class="center small">Estimated end <b>${fmt(L.end)}</b> · from programme time, no machine sensor</p>
+  <div class="card">Reminders: ${L.r1?'<b>'+fmt(L.end-5)+'</b>':'off'} and ${L.r2?'<b>'+fmt(L.end)+'</b>':'off'}<div class="small">Go and study – the app tells you in time.</div></div>
+  <button class="btn b-gr" data-act="collect" ${done?'':'disabled'}>I’ve emptied it</button>
+  ${done?'':`<p class="small center">“I’ve emptied it” unlocks at ${fmt(L.end)} (before that the API answers 409).</p><button class="link" data-act="early" style="display:block;margin:0 auto">Try it anyway (see the 409)</button>`}
+  <button class="btn b-ol" data-act="cancel">Cancel load</button>`;
+}
+function notify(n){
+  const L=st.myLoad;const first=n===1;
+  $('ntf').innerHTML=`<div class="t">${fmt(S.now)}</div><div class="center" style="opacity:.85">lock screen</div>
+  <div class="box"><div class="h">LAUNDRY · REMINDER ${n} OF ${(L.r1?1:0)+(L.r2?1:0)}</div><b>${esc(L.machine)}: ${first?'5 min until the estimated end ('+fmt(L.end)+').':'estimated end reached ('+fmt(L.end)+').'}</b><br>${first?'Next step: go down now and empty it when it stops.':'Please empty it now – the next resident can start straight away.'}</div>
+  <button class="btn b-gr" data-act="onway" style="margin-top:18px">I’m on my way</button><button class="btn b-ol" data-act="dismiss">${first&&L.r2?'OK – remind me again at '+fmt(L.end):'OK'}</button>
+  <p class="small center" style="color:#fff;opacity:.85;margin-top:10px">Client-side timer from ③ reminderTime – no push server</p>`;
+  $('ntf').classList.add('show');
+}
+
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,id=b.dataset.id;
+  if(a==='scan')openWasher(id);
+  else if(a==='prog'){st.prog=id;renderScan()}
+  else if(a==='start')startLoad();
+  else if(a==='room'){st.collected=null;st.view='room';loadRoom()}
+  else if(a==='mine'){await pollMine();renderMine()}
+  else if(a==='nudge'){const r=await api('POST','/loads/'+id+'/nudges',{type:'someone_waiting'},'Let the owner know someone is waiting');
+    if(r.status===201){toast('Owner notified anonymously.');if(id==='L1'&&st.ownerDue===null)st.ownerDue=S.now+4}else toast(r.status===429?'Already nudged – try again later (429).':r.data.error);loadRoom()}
+  else if(a==='repfin'||a==='repfree'){const r=await api('POST','/machines/'+id+'/reports',{type:a==='repfin'?'finished_not_emptied':'free'},a==='repfin'?'Report: finished, not emptied':'Report: now free');
+    toast(r.status===201?(a==='repfin'?'Reported – visible to all. The owner is not notified.':'Thanks – washer shown as free.'):r.data.error);loadRoom()}
+  else if(a==='collect'||a==='early'){const r=await api('PUT','/loads/'+st.myLoad.id,{status:'collected'},'I’ve emptied it');
+    if(r.status===200){st.collected=st.myLoad.machine;st.myLoad=null;mineData=null;$('ntf').classList.remove('show');renderMine()}else toast('409 – the cycle has not reached its estimated end yet.')}
+  else if(a==='cancel'){const r=await api('DELETE','/loads/'+st.myLoad.id,null,'Cancel load');if(r.status===204){st.myLoad=null;mineData=null;toast('Load cancelled.');st.view='room';loadRoom()}}
+  else if(a==='onway'){$('ntf').classList.remove('show');await pollMine();renderMine()}
+  else if(a==='dismiss')$('ntf').classList.remove('show');
+});
+$('tabRoom').onclick=()=>{st.collected=null;st.view='room';loadRoom()};
+$('tabMine').onclick=async()=>{await pollMine();renderMine()};
+$('speed').onchange=e=>{S.speed=+e.target.value};
+$('skip').onclick=()=>{S.now+=5;tick(0)};
+$('pause').onclick=e=>{S.paused=!S.paused;e.target.textContent=S.paused?'Resume':'Pause'};
+$('reset').onclick=()=>{seed();Object.assign(st,{view:'room',sel:null,myLoad:null,fired:{},lastNudges:0,simNudged:{},ownerDue:null,collected:null});mineData=null;$('ntf').classList.remove('show');logEl.innerHTML='';lastKey='';$('speed').value='60';$('pause').textContent='Pause';loadRoom('reset – open the laundry room')};
+
+/* ---------- clock: client timers, simulated residents, polling ---------- */
+let lastT=performance.now(),acc=0,pollAcc=0,roomAcc=0,pdown=false;
+document.addEventListener('pointerdown',()=>{pdown=true});
+document.addEventListener('pointerup',()=>setTimeout(()=>{pdown=false},50));
+document.addEventListener('pointercancel',()=>{pdown=false});
+function tick(dt){
+  $('clk').textContent=fmt(S.now);$('sbTime').textContent=fmt(S.now);
+  const L=st.myLoad;
+  if(L){
+    if(L.r1&&!st.fired.r1&&S.now>=L.end-5){st.fired.r1=true;notify(1)}
+    if(L.r2&&!st.fired.r2&&S.now>=L.end){st.fired.r2=true;notify(L.r1?2:1)}
+    const ld=S.loads[L.id];
+    if(ld&&ld.status==='open'&&S.now>=ld.end+3&&!st.simNudged[L.id]){st.simNudged[L.id]=true;api('POST','/loads/'+L.id+'/nudges',{type:'someone_waiting'},'simulated neighbour waiting for your washer')}
+  }
+  if(st.ownerDue!==null&&st.ownerDue>0&&S.now>=st.ownerDue){st.ownerDue=-1;const l=S.loads.L1;if(l&&l.status==='open'){l.status='collected';S.machines[1].loadId=null}api('GET','/machines',null,'simulated: Washer 2’s owner emptied it after the nudge').then(r=>{st.machines=r.data;if(st.view==='room')renderRoom()})}
+}
+function loop(t){
+  const dt=(t-lastT)/1000;lastT=t;
+  if(!S.paused){S.now+=dt*S.speed/60}
+  acc+=dt;pollAcc+=dt;
+  if(acc>=.5){acc=0;tick();
+    if(st.view==='mine'&&!st.collected&&!pdown)renderMine();}
+  roomAcc+=dt;if(roomAcc>=3){roomAcc=0;if(st.view==='room')api('GET','/machines',null,'refresh (polled)').then(r=>{st.machines=r.data;if(st.view==='room'&&!pdown)renderRoom()})}
+  if(pollAcc>=5){pollAcc=0;if(st.myLoad)pollMine().then(()=>{if(st.view==='mine')renderMine()})}
+  requestAnimationFrame(loop);
+}
+seed();loadRoom();requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
